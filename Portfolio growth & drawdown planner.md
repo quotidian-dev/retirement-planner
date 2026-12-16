@@ -26,8 +26,8 @@ Solid lines are marginal rates: the federal tax on your next dollar of ordinary 
 
 Year-by-year table
 
-| Year | Age | Portfolio | Income | Expenses | Taxes | RMD |
-| --- | --- | --- | --- | --- | --- | --- |
+| Year | Age | Portfolio | Income | Expenses | Taxes | RMD | Optimizer withdrawals | Moved to Roth | Moved to taxable |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 Assumptions and caveats
 
