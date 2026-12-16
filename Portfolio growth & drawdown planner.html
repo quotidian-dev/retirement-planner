@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portfolio growth & drawdown planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f7;--surf:#fff;--ink:#14212b;--mute:#5a6b78;--line:#d8e0e6;--acc:#0e6a8a;--acc-t:rgba(14,106,138,.16);--warn:#b4531a;--good:#1d7a4d;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e161c;--surf:#16222b;--ink:#e6eef3;--mute:#93a5b2;--line:#2a3a46;--acc:#4fb4d6;--acc-t:rgba(79,180,214,.2);--warn:#e8925a;--good:#5fcf97}}
+:root[data-theme="dark"]{--bg:#0e161c;--surf:#16222b;--ink:#e6eef3;--mute:#93a5b2;--line:#2a3a46;--acc:#4fb4d6;--acc-t:rgba(79,180,214,.2);--warn:#e8925a;--good:#5fcf97}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Public Sans",system-ui,sans-serif}
+header{max-width:1280px;margin:0 auto;padding:28px 20px 8px}
+h1{font:700 clamp(26px,4vw,38px)/1.1 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 6px;letter-spacing:-.02em}
+header p{margin:0;color:var(--mute);max-width:70ch}
+main{max-width:1280px;margin:0 auto;padding:16px 20px 40px;display:grid;grid-template-columns:400px minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:16px}
+h2{font:700 18px "Bricolage Grotesque",sans-serif;margin:18px 0 8px}
+#in h2:first-child{margin-top:0}
+h3{font:600 14px "Public Sans";margin:14px 0 6px;color:var(--mute)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.s2{grid-column:1/-1}
+label{display:grid;gap:3px;font-size:12.5px;color:var(--mute)}
+input,select{width:100%;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0}
+input[type=checkbox]{width:auto;margin-right:6px}
+.chk{display:flex;align-items:center;color:var(--ink);font-size:14px}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{font:inherit;cursor:pointer}
+.ghost{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:6px 10px;font-size:13.5px}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;position:relative}
+.card .x{position:absolute;right:6px;top:6px;border:0;background:none;color:var(--mute);font-size:13px}
+.hint{font-size:12.5px;color:var(--mute);margin:0 0 8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat small{color:var(--mute);display:block;font-size:12.5px}
+.stat b{font:700 26px/1.2 "Bricolage Grotesque",sans-serif}
+.stat span{font-size:12.5px;color:var(--mute)}
+.res{display:grid;gap:16px;min-width:0}
+.res h2{margin:0 0 2px}
+.chart{width:100%;height:auto;display:block;touch-action:pan-y}
+.chart text{fill:var(--mute);font:11px "Public Sans",sans-serif}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mute);margin-top:4px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.ro{min-height:2.8em;font-size:12.5px;color:var(--ink);margin-top:4px}
+.scroll{overflow-x:auto;max-height:420px}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:560px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:var(--surf);color:var(--mute);font-weight:600}
+summary{cursor:pointer;font-weight:600}
+.note{font-size:12.5px;color:var(--mute)}
+.bad{color:var(--warn)}
+</style>
+</head>
+<body>
+<header>
+<h1>Portfolio growth &amp; drawdown planner</h1>
+<p>Enter your household, accounts, contributions and life events. The plan projects balances, income and federal income taxes year by year, in today’s dollars.</p>
+</header>
+<main>
+<div class="panel" id="in"></div>
+<div class="res">
+<div class="stats" id="stats"></div>
+<div class="panel"><h2>Portfolio value by account</h2><p class="hint">Stacked by account; the top edge is the total.</p><svg class="chart" id="c1" viewBox="0 0 700 300" role="img" aria-label="Portfolio value by account over time"></svg><div class="lg" id="c1l"></div><div class="ro" id="c1r"></div></div>
+<div class="panel"><h2>Monte Carlo: range of portfolio outcomes</h2><p class="hint" id="c5h">Running simulations…</p><svg class="chart" id="c5" viewBox="0 0 700 300" role="img" aria-label="Simulated range of total portfolio value over time"></svg><div class="lg" id="c5l"></div><div class="ro" id="c5r"></div></div>
+<div class="panel"><h2>Portfolio returns over time</h2><p class="hint" id="c4h"></p><svg class="chart" id="c4" viewBox="0 0 700 300" role="img" aria-label="Annual investment returns by account over time"></svg><div class="lg" id="c4l"></div><div class="ro" id="c4r"></div></div>
+<div class="panel"><h2>Income over time</h2><p class="hint">Gross income by source. Capital gains are the gains realized when you sell investments to cover spending.</p><svg class="chart" id="c2" viewBox="0 0 700 300" role="img" aria-label="Income by source over time"></svg><div class="lg" id="c2l"></div><div class="ro" id="c2r"></div></div>
+<div class="panel"><h2>Federal income taxes paid</h2><p class="hint">Ordinary income tax (including taxable Social Security) and capital gains tax.</p><svg class="chart" id="c3" viewBox="0 0 700 300" role="img" aria-label="Taxes paid over time"></svg><div class="lg" id="c3l"></div><div class="ro" id="c3r"></div></div>
+<div class="panel"><h2>Tax rates: marginal and effective</h2><p class="hint">Solid lines are marginal rates: the federal tax on your next dollar of ordinary income or realized capital gains. Dashed lines are total (effective) rates: ordinary income tax as a share of ordinary income (wages, other income, Social Security and retirement account withdrawals), and capital gains tax as a share of realized gains, shown as 0% in years with no gains. Marginal rates can run above the bracket rate when extra income makes more Social Security taxable or pushes gains into a higher capital gains bracket.</p><svg class="chart" id="c6" viewBox="0 0 700 300" role="img" aria-label="Marginal ordinary income and capital gains tax rates over time"></svg><div class="lg" id="c6l"></div><div class="ro" id="c6r"></div></div>
+<div class="panel"><details><summary>Year-by-year table</summary><div class="scroll"><table><thead><tr><th>Year</th><th>Age</th><th>Portfolio</th><th>Income</th><th>Expenses</th><th>Taxes</th><th>RMD</th></tr></thead><tbody id="tb"></tbody></table></div></details>
+<p class="note">Estimates only, not tax or financial advice. Simulated returns and inflation follow independent normal distributions, so real markets can have fatter tails and returns and inflation can move together. Model uses 2026 federal brackets, standard deductions and capital gains thresholds held constant in today’s dollars; no state tax, FICA, contribution limits or Social Security spousal and survivor benefits. Full retirement age is assumed to be 67. Required minimum distributions use the IRS Uniform Lifetime Table and begin at age 73 (born 1951 to 1959) or 75 (born 1960 or later), with birth year estimated from your current age. They are taken before other withdrawals, and any amount left after spending and tax is reinvested in your first investment account. Inherited IRAs show a zero balance, with no withdrawals, until the year of the original owner’s death; until then the balance you enter keeps growing with market returns, and it becomes yours in that year. Inherited IRAs follow the 10-year rule (by default, traditional balances are spread evenly over the remaining years to avoid a large final-year tax spike, while Roth balances stay invested until the deadline): the account is emptied by the end of the tenth year after the original owner’s death, with annual distributions in the years before that only if the owner died on or after their required beginning date (approximated using the single life table). Inherited accounts are drawn before your own retirement accounts, and inherited Roth balances are tax-free. Other withdrawals draw from investment accounts first, then IRA/401(k)/403(b), then Roth. Contributions to IRA, 401(k) and 403(b) are treated as pre-tax.</p></div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const Y0=new Date().getFullYear(),TODAY=new Date().toISOString().slice(0,10),END=(Y0+20)+"-12-31";
+const mkP=n=>({name:n,age:45,ssAge:67,ss62:2000,wage:120000,wageEnd:65,other:0,exp:70000,dtype:"std",item:0});
+let nid=3;
+let st={status:"single",spouseOn:false,years:40,mean:6.5,vol:12,infl:2.5,ivol:1.2,sims:500,rmd:true,p:[mkP("You"),mkP("Spouse")],
+accs:[{id:1,owner:0,type:"investment",name:"Brokerage",bal:150000,basis:100000},{id:2,owner:0,type:"401k",name:"401(k)",bal:300000,basis:""},{id:3,owner:0,type:"roth",name:"Roth IRA",bal:80000,basis:""}],
+cons:[{acc:"2",freq:"biweekly",amt:10,kind:"pct",start:TODAY,end:END},{acc:"3",freq:"monthly",amt:500,kind:"usd",start:TODAY,end:END}],evs:[]};
+try{const s=JSON.parse(localStorage.getItem("planner-v2")||"null");if(s&&s.p&&s.accs){st=s;nid=Math.max(0,...st.accs.map(a=>+a.id))}}catch(e){}
+for(const[k,v]of Object.entries({mean:6.5,vol:12,infl:2.5,ivol:1.2,sims:500,rmd:true}))if(st[k]==null)st[k]=v;
+const save=()=>{try{localStorage.setItem("planner-v2",JSON.stringify(st))}catch(e){}};
+const esc=v=>String(v??"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+const Lb=(t,h,c="")=>`<label class="${c}">${t}${h}</label>`;
+const I=(b,v,type="number",x="")=>`<input data-b="${b}" type="${type}" value="${esc(v)}" ${type=="number"?'step="any" inputmode="decimal"':""} ${x}>`;
+const SEL=(b,o,v,x="")=>`<select data-b="${b}" ${x}>${o.map(([k,l])=>`<option value="${esc(k)}" ${String(k)==String(v)?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
+const TYPES=[["investment","Investment"],["ira","IRA"],["roth","Roth"],["401k","401(k)"],["403b","403(b)"],["inherited","Inherited IRA"],["inhroth","Inherited Roth IRA"]];
+function set(path,v){const k=path.split(".");let o=st;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=v}
+function renderInputs(){const np=st.spouseOn?2:1,names=st.p.slice(0,np).map((p,i)=>[i,p.name||"Person "+(i+1)]),accO=st.accs.map(a=>[a.id,a.name||"Account"]);
+const person=i=>{const p=st.p[i],b=`p.${i}.`;return `<h3>${i?"Spouse":"You"}</h3><div class="g">`+Lb("Name",I(b+"name",p.name,"text","data-rr"))+Lb("Current age",I(b+"age",p.age))+Lb("Social Security filing age (62–70)",I(b+"ssAge",p.ssAge))+Lb("Benefit at age 62 ($/month)",I(b+"ss62",p.ss62))+Lb("Wage income ($/yr)",I(b+"wage",p.wage))+Lb("Stop working at age",I(b+"wageEnd",p.wageEnd))+Lb("Other income ($/yr)",I(b+"other",p.other))+Lb("Annual expense needs ($)",I(b+"exp",p.exp))+Lb("Deduction",SEL(b+"dtype",[["std","Standard"],["item","Itemized"]],p.dtype,"data-rr"))+(p.dtype=="item"?Lb("Itemized deductions ($/yr)",I(b+"item",p.item)):"")+`</div>`};
+let h=`<h2>Household</h2><div class="g">`+Lb("Filing status",SEL("status",[["single","Single"],["mfj","Married filing jointly"],["hoh","Head of household"]],st.status))+Lb("Projection length (years)",I("years",st.years))+Lb("Expected return, nominal (%/yr)",I("mean",st.mean))+Lb("Return volatility (% std dev)",I("vol",st.vol))+Lb("Expected inflation (%/yr)",I("infl",st.infl))+Lb("Inflation volatility (% std dev)",I("ivol",st.ivol))+Lb("Monte Carlo simulations (50 to 2,000)",I("sims",st.sims))+`<label class="chk s2"><input type="checkbox" data-b="spouseOn" data-rr ${st.spouseOn?"checked":""}>Include a spouse</label><label class="chk s2"><input type="checkbox" data-b="rmd" ${st.rmd?"checked":""}>Apply required minimum distributions (IRA, 401(k), 403(b))</label><label class="chk s2"><input type="checkbox" data-b="smooth" ${st.smooth!==false?"checked":""}>Spread inherited IRA distributions evenly over the 10 years</label></div>`+person(0)+(st.spouseOn?person(1):"");
+h+=`<h2>Accounts</h2>`+st.accs.map((a,i)=>{const b=`accs.${i}.`;return `<div class="card"><button class="x" data-del="accs.${i}" aria-label="Remove account">Remove</button><div class="g">`+Lb("Account name",I(b+"name",a.name,"text","data-rr"))+Lb("Owner",SEL(b+"owner",names,Math.min(a.owner,np-1),"data-n"))+Lb("Account type",SEL(b+"type",TYPES,a.type,"data-rr"))+Lb("Initial balance ($)",I(b+"bal",a.bal))+(a.type=="investment"?Lb("Cost basis ($, optional)",I(b+"basis",a.basis,"number",'placeholder="Same as balance"'),"s2"):"")+(INH.includes(a.type)?Lb("Year original owner dies or died",I(b+"dy",a.dy??Y0-1))+(a.type=="inherited"?Lb("Owner died",SEL(b+"after",[["no","Before required beginning date"],["yes","On or after required beginning date"]],a.after||"no")):""):"")+`</div></div>`}).join("")+`<button class="ghost" data-add="accs">Add account</button>`;
+h+=`<h2>Contributions</h2><p class="hint">Percent amounts are a share of the account owner’s wages. Dollar amounts are per pay period.</p>`+st.cons.map((c,i)=>{const b=`cons.${i}.`;return `<div class="card"><button class="x" data-del="cons.${i}" aria-label="Remove contribution">Remove</button><div class="g">`+Lb("Account",SEL(b+"acc",accO.filter(([id])=>!INH.includes(st.accs.find(a=>a.id==id)?.type)),c.acc),"s2")+Lb("Frequency",SEL(b+"freq",[["biweekly","Biweekly"],["semimonthly","Semi-monthly"],["monthly","Monthly"],["quarterly","Quarterly"],["annually","Annually"]],c.freq))+Lb("Amount",I(b+"amt",c.amt))+Lb("Amount type",SEL(b+"kind",[["pct","% of wage income"],["usd","Dollars"]],c.kind))+`<span></span>`+Lb("Start date",I(b+"start",c.start,"date"))+Lb("End date",I(b+"end",c.end,"date"))+`</div></div>`}).join("")+`<button class="ghost" data-add="cons">Add contribution</button>`;
+h+=`<h2>Life events</h2><p class="hint">“New amount” replaces the balance, “Adjustment $” adds or subtracts dollars, “Adjustment %” changes the balance by that percent. Account events happen once. Changes to annual expenses, other income or wage income continue every year after (wages still stop at the age you set).</p>`+st.evs.map((e,i)=>{const b=`evs.${i}.`;return `<div class="card"><button class="x" data-del="evs.${i}" aria-label="Remove event">Remove</button><div class="g">`+Lb("Year",I(b+"year",e.year))+Lb("Event type",SEL(b+"type",[["new","New amount"],["adj","Adjustment $"],["pct","Adjustment %"]],e.type))+Lb("Amount ($, or % for percent)",I(b+"amount",e.amount))+Lb("Account affected",SEL(b+"acc",[["exp","Annual expenses"],["oth","Other income"],...names.map(([i,n])=>["wage"+i,"Wage income: "+n]),...accO],e.acc))+Lb("Description",I(b+"desc",e.desc,"text"),"s2")+`</div></div>`}).join("")+`<button class="ghost" data-add="evs">Add life event</button> <button class="ghost" data-add="seed">Re-run simulations</button> <button class="ghost" data-add="reset">Reset all inputs</button>`;
+$("in").innerHTML=h}
+$("in").addEventListener("input",e=>{const t=e.target,b=t.dataset.b;if(!b)return;let v=t.type=="checkbox"?t.checked:t.type=="number"?(t.value===""?"":+t.value):t.value;if("n" in t.dataset)v=+v;set(b,v);save();if(!("rr" in t.dataset))run()});
+$("in").addEventListener("change",e=>{if("rr" in e.target.dataset){renderInputs();run()}});
+$("in").addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+if(t.dataset.add=="accs")st.accs.push({id:++nid,owner:0,type:"investment",name:"New account",bal:0,basis:""});
+else if(t.dataset.add=="cons")st.cons.push({acc:String(st.accs[0]?.id??""),freq:"monthly",amt:500,kind:"usd",start:TODAY,end:END});
+else if(t.dataset.add=="evs")st.evs.push({year:Y0+5,type:"adj",amount:0,acc:"exp",desc:""});
+else if(t.dataset.add=="reset"){try{localStorage.removeItem("planner-v2")}catch(x){}location.reload();return}
+else if(t.dataset.add=="seed"){seed=Math.floor(Math.random()*1e9)}
+else if(t.dataset.del){const[k,i]=t.dataset.del.split(".");const[r]=st[k].splice(+i,1);if(k=="accs"){st.cons=st.cons.filter(c=>c.acc!=r.id);st.evs=st.evs.filter(c=>c.acc!=r.id)}}
+else return;save();renderInputs();run()});
+// ---------- tax model ----------
+const BR={single:[[12400,.1],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[1e12,.37]],mfj:[[24800,.1],[100800,.12],[211400,.22],[403550,.24],[512450,.32],[768700,.35],[1e12,.37]],hoh:[[17700,.1],[67450,.12],[105700,.22],[201750,.24],[256200,.32],[640600,.35],[1e12,.37]]};
+const STD={single:16100,mfj:32200,hoh:23950},CG={single:[49450,545500],mfj:[98900,613700],hoh:[66200,579600]},SST={single:[25000,34000],mfj:[32000,44000],hoh:[25000,34000]};
+function tax(S,ord,gain,ss,ded){const[t1,t2]=SST[S],PI=ord+gain+.5*ss;let tss=0;
+if(PI>t1){tss=Math.min(.5*(PI-t1),.5*ss);if(PI>t2)tss=Math.min(.85*(PI-t2)+Math.min(.5*(t2-t1),.5*ss),.85*ss)}
+const ti=Math.max(0,ord+tss+gain-ded),g=Math.min(gain,ti),oi=ti-g;let o=0,lo=0;for(const[u,r]of BR[S]){if(oi>lo)o+=(Math.min(oi,u)-lo)*r;lo=u}
+const[z,f]=CG[S],top=oi+g,c=Math.max(0,Math.min(top,f)-Math.max(oi,z))*.15+Math.max(0,top-Math.max(oi,f))*.2;return{o,c}}
+const UL=[27.4,26.5,25.5,24.6,23.7,22.9,22,21.1,20.2,19.4,18.5,17.7,16.8,16,15.2,14.4,13.7,12.9,12.2,11.5,10.8,10.1,9.5,8.9,8.4,7.8,7.3,6.8,6.4,6,5.6,5.2,4.9,4.6,4.3,4.1,3.9,3.7,3.5,3.4,3.3,3.1,3,2.9,2.8,2.7,2.5,2.3,2];
+const INH=["inherited","inhroth"],SLT=[[0,84.6],[10,74.8],[20,65],[30,55.3],[40,46],[50,36.2],[60,27.1],[70,18.8],[80,11.2],[90,5.7],[100,2.8],[110,1.2],[120,.1]];
+const SL=a=>{a=Math.max(0,Math.min(120,a));for(let i=1;i<SLT.length;i++)if(a<=SLT[i][0]){const[x0,y0]=SLT[i-1],[x1,y1]=SLT[i];return y0+(y1-y0)*(a-x0)/(x1-x0)}return .1};
+const PPY={biweekly:26,semimonthly:24,monthly:12,quarterly:4,annually:1},PRE=["ira","401k","403b"];
+const frac=(c,y)=>{const a=Math.max(+new Date(c.start||TODAY),Date.UTC(y,0,1)),b=Math.min(c.end?+new Date(c.end):1e15,Date.UTC(y,11,31));return Math.max(0,(b-a)/864e5+1)/((Date.UTC(y+1,0,1)-Date.UTC(y,0,1))/864e5)};
+const NY=()=>Math.max(1,Math.min(60,Math.round(+st.years||30)));
+function calc(R){const np=st.spouseOn?2:1,S=st.status,N=NY();
+const P=st.p.slice(0,np).map(p=>({age:+p.age||0,ssAge:Math.min(70,Math.max(62,+p.ssAge||67)),ss62:(+p.ss62||0)*12,wage:+p.wage||0,wageEnd:+p.wageEnd||0,other:+p.other||0,exp:+p.exp||0,item:p.dtype=="item"?+p.item||0:null}));
+const ssAmt=p=>{const m=(67-p.ssAge)*12;return p.ss62/.7*(m>0?1-(Math.min(m,36)*5/900+Math.max(0,m-36)*5/1200):1+.08*(p.ssAge-67))};
+const A=st.accs.map(a=>({id:String(a.id),name:a.name||"Account",owner:Math.min(+a.owner||0,np-1),type:a.type,dy:+a.dy||Y0-1,after:a.after=="yes",bal:+a.bal||0,basis:a.type=="investment"?(a.basis===""||a.basis==null?+a.bal||0:+a.basis):0}));
+const order=[...A.filter(a=>a.type=="investment"),...A.filter(a=>a.type=="inherited"),...A.filter(a=>PRE.includes(a.type)),...A.filter(a=>a.type=="inhroth"),...A.filter(a=>a.type=="roth")];
+let exp=P.reduce((s,p)=>s+p.exp,0),othI=P.reduce((s,p)=>s+p.other,0),wv=P.map(p=>p.wage),dep=null,tTax=0;const rows=[];
+for(let y=0;y<N;y++){const yr=Y0+y;A.forEach(a=>a.pye=a.bal);
+for(const e of st.evs){if(+e.year!==yr)continue;const m=+e.amount||0;if(e.acc=="exp"){exp=e.type=="new"?m:e.type=="adj"?exp+m:exp*(1+m/100)}else if(e.acc=="oth"){othI=Math.max(0,e.type=="new"?m:e.type=="adj"?othI+m:othI*(1+m/100))}else if(String(e.acc).startsWith("wage")){const i=+String(e.acc).slice(4);if(i<wv.length)wv[i]=Math.max(0,e.type=="new"?m:e.type=="adj"?wv[i]+m:wv[i]*(1+m/100))}else{const a=A.find(x=>x.id==e.acc);if(a){const o=a.bal,nb=Math.max(0,e.type=="new"?m:e.type=="adj"?o+m:o*(1+m/100));if(nb>o){if(e.type!="pct")a.basis+=nb-o}else a.basis*=o>0?nb/o:0;a.bal=nb}}}
+const wp=P.map((p,i)=>p.age+y<p.wageEnd?wv[i]:0),wages=wp.reduce((s,v)=>s+v,0),oth=othI,ss=P.reduce((s,p)=>s+(p.age+y>=p.ssAge?ssAmt(p):0),0);
+let ct=0,pre=0;const cl=[];for(const c of st.cons){const a=A.find(x=>x.id==c.acc);if(!a||INH.includes(a.type))continue;const f=frac(c,yr),v=c.kind=="pct"?(+c.amt||0)/100*wp[a.owner]*f:(+c.amt||0)*PPY[c.freq]*f;cl.push([a,v]);ct+=v;if(PRE.includes(a.type))pre+=v}
+const ageB=P.reduce((s,p)=>s+(p.age+y>=65?(S=="mfj"?1650:2050):0),0),items=P.reduce((s,p)=>s+(p.item||0),0),anyItem=P.some(p=>p.item!==null),ded=anyItem?items:STD[S]+ageB;
+const fm=new Map();let F=0;
+for(const a of A){if(!INH.includes(a.type)||a.bal<=0||yr<=a.dy)continue;let v=0;if(yr>=a.dy+10)v=a.bal;else if(a.type=="inherited"&&a.after&&yr>a.dy){const fac=SL(P[a.owner].age+(a.dy+1-Y0))-(yr-a.dy-1);v=fac<=1?a.bal:Math.min(a.bal,a.pye/fac)}if(a.type=="inherited"&&st.smooth!==false)v=Math.max(v,a.bal/Math.max(1,a.dy+10-yr+1));if(v>0){fm.set(a,v);F+=v}}
+if(st.rmd!==false)for(const a of A){if(!PRE.includes(a.type))continue;const p=P[a.owner],ag=p.age+y,by=Y0-p.age,ra=by<=1950?72:by<=1959?73:75;if(ag>=ra&&a.pye>0){const v=Math.min(a.bal,a.pye/UL[Math.min(48,ag-72)]);fm.set(a,v);F+=v}}
+const need0=exp+ct-(wages+oth+ss),alloc=need=>{const w=[];let gain=0,pr=0,tot=0,rem=need-F;for(const a of order){if(INH.includes(a.type)&&yr<a.dy)continue;const f=fm.get(a)||0,t=f+(rem>0?Math.min(rem,a.bal-f):0);if(t<=0)continue;rem-=t-f;tot+=t;w.push([a,t]);if(a.type=="investment")gain+=t*(a.bal>0?Math.max(0,1-a.basis/a.bal):0);else if(a.type!="roth"&&a.type!="inhroth")pr+=t}return{w,gain,pr,tot,short:Math.max(0,rem)}};
+let T={o:0,c:0},al;for(let k=0;k<8;k++){al=alloc(Math.max(0,need0+T.o+T.c));T=tax(S,Math.max(0,wages+oth-pre)+al.pr,al.gain,ss,ded)}
+const oa=Math.max(0,wages+oth-pre)+al.pr,d1=tax(S,oa+100,al.gain,ss,ded),d2=tax(S,oa,al.gain+100,ss,ded),mo=(d1.o+d1.c-T.o-T.c)/100,mg=(d2.o+d2.c-T.o-T.c)/100;
+const surplus=Math.max(0,al.tot-(need0+T.o+T.c));if(al.short>1&&dep===null)dep=yr;
+for(const[a,t]of al.w){if(a.type=="investment")a.basis*=a.bal>0?1-t/a.bal:0;a.bal-=t}
+for(const[a,v]of cl){a.bal+=v;if(a.type=="investment")a.basis+=v}
+const inv=A.find(a=>a.type=="investment");if(inv&&surplus>0){inv.bal+=surplus;inv.basis+=surplus}
+const r=R[y],gr=st.accs.map(x=>{const a=A.find(z=>z.id==x.id);return INH.includes(a.type)&&yr<a.dy?0:a.bal*r});for(const a of A)a.bal*=1+r;tTax+=T.o+T.c;
+const bal=st.accs.map(x=>{const a=A.find(z=>z.id==x.id);return INH.includes(a.type)&&yr<a.dy?0:a.bal});
+rows.push({eo:(wages+oth+ss+al.pr)>0?T.o/(wages+oth+ss+al.pr):0,eg:al.gain>0?T.c/al.gain:0,mo,mg,rmd:F,gr,yr,ages:P.map(p=>p.age+y),bal,total:bal.reduce((s,v)=>s+v,0),wages,oth,ss,cg:al.gain,wd:al.pr,to:T.o,tc:T.c,exp,inc:wages+oth+ss+al.gain+al.pr,tax:T.o+T.c})}
+const start=st.accs.reduce((s,a)=>s+(INH.includes(a.type)&&(+a.dy||Y0-1)>Y0?0:+a.bal||0),0);return{rows,dep,tTax,start}}
+// ---------- charts ----------
+const COL=["#0e6a8a","#d9822b","#5b8e3e","#8a5fbf","#c2475f","#2f9e9e","#b8a02a","#6c7a89"];
+const $$=n=>n>=1e6?"$"+(n/1e6).toFixed(n>=1e7?1:2)+"M":n>=1e3?"$"+Math.round(n/1e3).toLocaleString()+"K":"$"+Math.round(n);
+const $f=n=>"$"+Math.round(n).toLocaleString();
+function chart(id,rows,S,mode){const svg=$(id),n=rows.length,L=58,R=10,T=10,B=26,w=700-L-R,h=300-T-B,bar=mode=="bar"||n<2;
+const cum=rows.map(r=>{let c=0;return S.map(s=>c+=Math.max(0,s.v(r)))}),mx=Math.max(1,...cum.map(c=>c[c.length-1])),u=Math.pow(10,Math.floor(Math.log10(mx)))/2,top=Math.ceil(mx/u)*u;
+const X=i=>bar?L+(i+.5)/n*w:L+i/(n-1)*w,Yv=v=>T+h-v/top*h;let s="";
+for(let i=0;i<=4;i++){const v=top*i/4,yy=Yv(v);s+=`<line x1="${L}" x2="${700-R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L-6}" y="${yy+4}" text-anchor="end">${$$(v)}</text>`}
+const k=Math.ceil(n/8);for(let i=0;i<n;i+=k)s+=`<text x="${X(i)}" y="${T+h+17}" text-anchor="middle">${rows[i].yr}</text>`;
+S.forEach((sr,j)=>{const c=COL[j%COL.length];if(bar){const bw=w/n*.78;rows.forEach((r,i)=>{const y1=Yv(cum[i][j]),y0=Yv(j?cum[i][j-1]:0);if(y0-y1>.2)s+=`<rect x="${X(i)-bw/2}" y="${y1}" width="${bw}" height="${y0-y1}" fill="${c}"/>`})}
+else{const up=rows.map((_,i)=>X(i)+","+Yv(cum[i][j])),dn=rows.map((_,i)=>X(i)+","+Yv(j?cum[i][j-1]:0)).reverse();s+=`<polygon points="${up.concat(dn).join(" ")}" fill="${c}" fill-opacity=".85"/>`}});
+if(!bar)s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="1.5" points="${rows.map((_,i)=>X(i)+","+Yv(cum[i][S.length-1])).join(" ")}"/>`;
+s+=`<line id="${id}h" y1="${T}" y2="${T+h}" stroke="var(--ink)" stroke-dasharray="3 3" opacity="0"/>`;svg.innerHTML=s;
+$(id+"l").innerHTML=S.map((x,j)=>`<span><i style="background:${COL[j%COL.length]}"></i>${esc(x.n)}</span>`).join("")+(bar?"":`<span>Total (line)</span>`);
+const ro=$(id+"r");ro.textContent="Hover or tap the chart to read yearly values.";
+svg.onpointermove=e=>{const q=svg.getBoundingClientRect(),x=(e.clientX-q.left)/q.width*700;let i=bar?Math.floor((x-L)/w*n):Math.round((x-L)/w*(n-1));i=Math.max(0,Math.min(n-1,i));const hl=$(id+"h");hl.setAttribute("x1",X(i));hl.setAttribute("x2",X(i));hl.setAttribute("opacity",.6);
+const r=rows[i];ro.textContent=`${r.yr} (age ${r.ages.join(" and ")}): `+S.map(z=>z.n+" "+$f(z.v(r))).join(", ")+(S.length>1?`. Total ${$f(S.reduce((t,z)=>t+z.v(r),0))}`:"")}}
+let seed=11,mcT;
+function mkRng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mc(){const N=NY(),K=Math.max(50,Math.min(2000,Math.round(+st.sims||500))),u=mkRng(seed),z=()=>Math.sqrt(-2*Math.log(u()||1e-9))*Math.cos(6.2832*u()),m=(+st.mean||0)/100,v=(+st.vol||0)/100,i0=(+st.infl||0)/100,iv=(+st.ivol||0)/100,cols=Array.from({length:N},()=>new Float64Array(K));let ok=0;
+for(let k=0;k<K;k++){const R=[];for(let y=0;y<N;y++)R.push(Math.max(-.9,(1+Math.max(-.9,m+v*z()))/(1+Math.max(-.05,i0+iv*z()))-1));const d=calc(R);if(!d.dep)ok++;d.rows.forEach((r,y)=>cols[y][k]=r.total)}
+const q=(a,p)=>a[Math.min(a.length-1,Math.floor(p*a.length))];cols.forEach(c=>c.sort());return{K,ok:ok/K,p10:cols.map(c=>q(c,.1)),p50:cols.map(c=>q(c,.5)),p90:cols.map(c=>q(c,.9))}}
+function fan(rows,M){const svg=$('c5'),n=rows.length,L=58,R=10,T=10,B=26,w=700-L-R,h=300-T-B,mx=Math.max(1,...M.p90,...rows.map(r=>r.total)),u=Math.pow(10,Math.floor(Math.log10(mx)))/2,top=Math.ceil(mx/u)*u,X=i=>n<2?L+w/2:L+i/(n-1)*w,Yv=v=>T+h-v/top*h,pl=a=>a.map((v,i)=>X(i)+','+Yv(v));let s='';
+for(let i=0;i<=4;i++){const v=top*i/4,yy=Yv(v);s+=`<line x1='${L}' x2='${700-R}' y1='${yy}' y2='${yy}' stroke='var(--line)'/><text x='${L-6}' y='${yy+4}' text-anchor='end'>${$$(v)}</text>`}
+const k=Math.ceil(n/8);for(let i=0;i<n;i+=k)s+=`<text x='${X(i)}' y='${T+h+17}' text-anchor='middle'>${rows[i].yr}</text>`;
+s+=`<polygon points='${pl(M.p90).concat(pl(M.p10).reverse()).join(' ')}' fill='var(--acc-t)'/><polyline fill='none' stroke='var(--acc)' stroke-width='2.5' points='${pl(M.p50).join(' ')}'/><polyline fill='none' stroke='var(--ink)' stroke-width='1.5' stroke-dasharray='5 4' points='${pl(rows.map(r=>r.total)).join(' ')}'/><line id='c5x' y1='${T}' y2='${T+h}' stroke='var(--ink)' stroke-dasharray='3 3' opacity='0'/>`;svg.innerHTML=s;
+$('c5l').innerHTML=`<span><i style='background:var(--acc-t);border:1px solid var(--acc)'></i>10th to 90th percentile</span><span><i style='background:var(--acc)'></i>Median</span><span><i style='background:var(--ink)'></i>Expected-return path</span>`;
+const ro=$('c5r');ro.textContent='Hover or tap the chart to read yearly values.';
+svg.onpointermove=e=>{const q=svg.getBoundingClientRect(),x=(e.clientX-q.left)/q.width*700;let i=n<2?0:Math.round((x-L)/w*(n-1));i=Math.max(0,Math.min(n-1,i));const hl=$('c5x');hl.setAttribute('x1',X(i));hl.setAttribute('x2',X(i));hl.setAttribute('opacity',.6);ro.textContent=`${rows[i].yr} (age ${rows[i].ages.join(' and ')}): 10th percentile ${$f(M.p10[i])}, median ${$f(M.p50[i])}, 90th percentile ${$f(M.p90[i])}, expected-return path ${$f(rows[i].total)}`}}
+function lines(id,rows,S){const svg=$(id),n=rows.length,L=58,R=10,T=10,B=26,w=700-L-R,h=300-T-B,mx=Math.max(0,...rows.flatMap(r=>S.map(s=>s.v(r)))),top=Math.max(.05,Math.ceil(mx/.05)*.05),X=i=>n<2?L+w/2:L+i/(n-1)*w,Yv=v=>T+h-Math.max(0,v)/top*h,pc=v=>(v*100).toFixed(1)+'%';let s='';
+for(let i=0;i<=4;i++){const v=top*i/4,yy=Yv(v);s+=`<line x1='${L}' x2='${700-R}' y1='${yy}' y2='${yy}' stroke='var(--line)'/><text x='${L-6}' y='${yy+4}' text-anchor='end'>${Math.round(v*100)}%</text>`}
+const k=Math.ceil(n/8);for(let i=0;i<n;i+=k)s+=`<text x='${X(i)}' y='${T+h+17}' text-anchor='middle'>${rows[i].yr}</text>`;
+S.forEach((sr,j)=>{s+=`<polyline fill='none' stroke='${COL[j]}' stroke-width='2.5' stroke-linejoin='round'${sr.d?` stroke-dasharray='6 4'`:''} points='${rows.map((r,i)=>X(i)+','+Yv(sr.v(r))).join(' ')}'/>`});
+s+=`<line id='${id}x' y1='${T}' y2='${T+h}' stroke='var(--ink)' stroke-dasharray='3 3' opacity='0'/>`;svg.innerHTML=s;
+$(id+'l').innerHTML=S.map((x,j)=>`<span><i style='background:${COL[j]}'></i>${x.n}</span>`).join('');
+const ro=$(id+'r');ro.textContent='Hover or tap the chart to read yearly values.';
+svg.onpointermove=e=>{const q=svg.getBoundingClientRect(),x=(e.clientX-q.left)/q.width*700;let i=n<2?0:Math.round((x-L)/w*(n-1));i=Math.max(0,Math.min(n-1,i));const hl=$(id+'x');hl.setAttribute('x1',X(i));hl.setAttribute('x2',X(i));hl.setAttribute('opacity',.6);ro.textContent=`${rows[i].yr} (age ${rows[i].ages.join(' and ')}): `+S.map(z=>z.n+' '+pc(z.v(rows[i]))).join(', ')}}
+function run(){let d;try{d=calc(Array(NY()).fill((1+(+st.mean||0)/100)/(1+(+st.infl||0)/100)-1))}catch(e){$("stats").innerHTML='<div class="stat"><b>Check your inputs</b><span>'+esc(e.message)+'</span></div>';return}
+const{rows,dep,tTax,start}=d,last=rows[rows.length-1];
+$("stats").innerHTML=`<div class="stat"><small>Portfolio today</small><b>${$$(start)}</b><span>${st.accs.length} account${st.accs.length==1?"":"s"}</span></div><div class="stat"><small>Portfolio at end of plan (${last.yr})</small><b>${$$(last.total)}</b><span>today’s dollars</span></div><div class="stat"><small>Do the funds last?</small><b class="${dep?"bad":""}">${dep?"Runs out "+dep:"Yes"}</b><span>${dep?"spending exceeds income and balances":"through age "+last.ages.join(" and ")}</span></div><div class="stat"><small>Lifetime federal income tax</small><b>${$$(tTax)}</b><span>over ${rows.length} years</span></div><div class="stat" id="mcs"><small>Success rate</small><b>…</b><span>running simulations</span></div>`;
+chart("c1",rows,st.accs.map((a,i)=>({n:a.name||"Account",v:r=>r.bal[i]})),"area");
+$("c4h").textContent="Investment earnings each year by account, in today’s dollars, at your expected "+((((1+(+st.mean||0)/100)/(1+(+st.infl||0)/100))-1)*100).toFixed(1)+"% real return (nominal return less inflation); the Monte Carlo chart shows how this varies. Earnings grow as balances build, then shrink as withdrawals draw balances down.";
+chart("c4",rows,st.accs.map((a,i)=>({n:a.name||"Account",v:r=>r.gr[i]})),"bar");
+clearTimeout(mcT);mcT=setTimeout(()=>{const M=mc();fan(rows,M);$('c5h').textContent=`${M.K.toLocaleString()} simulated paths in today\u2019s dollars. Annual returns are drawn from a normal distribution (${st.mean}% mean, ${st.vol}% volatility) and inflation from another (${st.infl}% mean, ${st.ivol}% volatility).`;$('mcs').innerHTML=`<small>Success rate (${M.K.toLocaleString()} simulations)</small><b class='${M.ok<.8?'bad':''}'>${Math.round(M.ok*100)}%</b><span>funds last through the plan</span>`},50);
+chart("c2",rows,[{n:"Wage income",v:r=>r.wages},{n:"Other income",v:r=>r.oth},{n:"Social Security",v:r=>r.ss},{n:"Capital gains",v:r=>r.cg},{n:"IRA/401(k)/403(b) withdrawals",v:r=>r.wd}],"bar");
+chart("c3",rows,[{n:"Ordinary income tax",v:r=>r.to},{n:"Capital gains tax",v:r=>r.tc}],"bar");
+lines("c6",rows,[{n:"Marginal ordinary income rate",v:r=>r.mo},{n:"Marginal capital gains rate",v:r=>r.mg},{n:"Total income tax rate",v:r=>r.eo,d:1},{n:"Total capital gains tax rate",v:r=>r.eg,d:1}]);
+$("tb").innerHTML=rows.map(r=>`<tr><td>${r.yr}</td><td>${r.ages.join("/")}</td><td>${$f(r.total)}</td><td>${$f(r.inc)}</td><td>${$f(r.exp)}</td><td>${$f(r.tax)}</td><td>${$f(r.rmd)}</td></tr>`).join("")}
+renderInputs();run();
+</script>
+</body>
+</html>
