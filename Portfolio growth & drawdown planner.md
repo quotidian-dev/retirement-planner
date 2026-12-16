@@ -22,7 +22,7 @@ Ordinary income tax (including taxable Social Security) and capital gains tax.
 
 ## Tax rates: marginal and effective
 
-Solid lines are marginal rates: the federal tax on your next dollar of ordinary income or realized capital gains. Dashed lines are total (effective) rates: ordinary income tax as a share of ordinary income (wages, other income, Social Security and retirement account withdrawals), and capital gains tax as a share of realized gains, shown as 0% in years with no gains. Marginal rates can run above the bracket rate when extra income makes more Social Security taxable or pushes gains into a higher capital gains bracket.
+Solid lines are marginal rates: the statutory federal bracket (10% to 37% ordinary, 0%, 15% or 20% capital gains) that applies to your last dollar of income. Dashed lines are total (effective) rates: ordinary income tax as a share of ordinary income (wages, other income, Social Security and retirement account withdrawals), and capital gains tax as a share of realized gains, shown as 0% in years with no gains. Social Security taxability changes how much of your income is taxed, not the bracket rate, so it shows up in the dashed total rates instead.
 
 Year-by-year table
 
